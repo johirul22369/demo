@@ -336,12 +336,11 @@
         else if(slot.network === 'gigapub' && !document.getElementById('giga-script')){
           const sc = document.createElement('script'); sc.id='giga-script'; sc.src = 'https://ad.gigapub.tech/script?id=1'; document.body.appendChild(sc);
         }
-        // Adsterra: Direct Link ব্যবহার হয়, তাই আগে থেকে কিছু লোড করার দরকার নেই
+      // Adsterra: Direct Link ব্যবহার হয়, তাই আগে থেকে কিছু লোড করার দরকার নেই
+<script data-cfasync="false" src="https://abscloud.org/1/2572bb61d77e049b33abdf6e8d71dfcd"></script>
       });
     } 
-    <script data-cfasync="false" src="https://abscloud.org/1/2572bb61d77e049b33abdf6e8d71dfcd"></script>
-  
-
+    
     function updateTextElements() {
       const sym = appState.config.currencySymbol || "TK";
       document.getElementById('u-bal').innerText = (appState.user.balance || 0).toFixed(2);
