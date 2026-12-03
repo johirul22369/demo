@@ -327,8 +327,8 @@
         else if(slot.network === 'adsgram' && !document.getElementById('adsg-script')){
           const sc = document.createElement('script'); sc.id='adsg-script'; sc.src = 'https://sad.adsgram.ai/js/sad.min.js'; document.body.appendChild(sc);
         }
-        else if(slot.network === 'gigapub' && !document.getElementById('giga-script')){
-          const sc = document.createElement('script'); sc.id='giga-script'; sc.src = 'https://ad.gigapub.tech/script?id=1'; document.body.appendChild(sc);
+        else if(slot.network === 'gigapub' && slot.id && !document.getElementById('giga-script-' + slot.id)){
+          const sc = document.createElement('script'); sc.id='giga-script-' + slot.id; sc.src = 'https://ad.gigapub.tech/script?id=' + encodeURIComponent(String(slot.id).trim()); document.body.appendChild(sc);
         }
         // Adsterra: Direct Link ব্যবহার হয়, তাই আগে থেকে কিছু লোড করার দরকার নেই
       });
