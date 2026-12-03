@@ -171,6 +171,12 @@
     .bonus-btn:disabled{opacity:0.7;cursor:not-allowed;}
     .bonus-claim{background:linear-gradient(135deg,#6C5CE7,#A29BFE);color:#fff;}
     .bonus-close{background:rgba(255,255,255,.08);color:#e5e7eb;border:1px solid rgba(255,255,255,.12);}
+
+    /* Adsterra tag ad modal */
+    .tagad-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:13000;padding:18px;background:rgba(0,0,0,.75);}
+    .tagad-overlay.show{display:flex;}
+    .tagad-frame{width:100%;max-width:340px;height:300px;border:0;border-radius:16px;background:#fff;}
+    .tagad-timer{color:#fff;font-weight:800;font-size:.95rem;}
   </style>
 </head>
 <body>
@@ -201,6 +207,11 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div id="tagAdOverlay" class="tagad-overlay">
+    <iframe id="tagAdFrame" class="tagad-frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-same-origin"></iframe>
+    <div id="tagAdTimer" class="tagad-timer"></div>
   </div>
 
   <div id="app">
@@ -403,6 +414,26 @@
       }
     }
 
+    // Adsterra ট্যাগ/স্ক্রিপ্ট কোড একটি পপআপ ফ্রেমে চালায় এবং নির্দিষ্ট সময় অপেক্ষা করে
+    async function showTagAd(code, secs) {
+      const overlay = document.getElementById('tagAdOverlay');
+      const frame = document.getElementById('tagAdFrame');
+      const timer = document.getElementById('tagAdTimer');
+      frame.srcdoc = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+        '<body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff;">' + code + '</body></html>';
+      overlay.classList.add('show');
+      try {
+        for(let s = secs; s > 0; s--) {
+          timer.innerText = 'অ্যাড দেখুন... ' + s + 's';
+          await new Promise(r => setTimeout(r, 1000));
+        }
+      } finally {
+        overlay.classList.remove('show');
+        frame.srcdoc = '';
+        timer.innerText = '';
+      }
+    }
+
     let slotLocks = {};
     async function watchAd(i) {
       if(slotLocks[i]) return; slotLocks[i] = true;
@@ -429,13 +460,21 @@
         }
         else if (slot.network === 'adsterra') {
           // ✅ FIX 2: লিংক পরিষ্কার করা ও যাচাই করা
-          const url = String(slot.id || '').trim();
-          if(!/^https?:\/\//i.test(url)) {
-            throw new Error("Adsterra স্লটে https:// দিয়ে শুরু হওয়া Direct Link বসান (script কোড নয়)");
+          const raw = String(slot.id || '').trim();
+          if(!raw) throw new Error("Adsterra স্লটে কোড বা লিংক বসানো নেই");
+          const isTag = /<script|<iframe|<div/i.test(raw);
+          const isScriptUrl = /^(https?:)?\/\/[^\s]+\.js(\?[^\s]*)?$/i.test(raw);
+          if(isTag || isScriptUrl) {
+            // ট্যাগ/স্ক্রিপ্ট মোড: কোড একটি পপআপে চালানো হয়
+            await showTagAd(isScriptUrl ? '<script async src="' + raw + '"><\/script>' : raw, 15);
+          } else if(/^https?:\/\//i.test(raw)) {
+            // Direct Link মোড
+            const opened = openExternal(raw);
+            if(!opened) throw new Error("Adsterra লিংক খুলতে পারেনি");
+            await adsterraWait(i, 15);
+          } else {
+            throw new Error("Adsterra স্লটে Direct Link, script কোড বা script লিংক বসান");
           }
-          const opened = openExternal(url);
-          if(!opened) throw new Error("Adsterra লিংক খুলতে পারেনি");
-          await adsterraWait(i, 15);
           success = true;
         }
         else {
